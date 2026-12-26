@@ -2,6 +2,17 @@
 
 All notable changes to the Albion Bank CX Agent Studio (GECX) MCP Regional Failover and A2A VPC-SC Verification Suite are documented in this file.
 
+## [Unreleased] - 2026-12-26
+
+### Changed — Upgrade to MCP SDK v2 (`MCPServer`), Latest Python Stack & Digest-Pinned Base Image
+
+- **Why:** Keep the dual-route MCP test server and CX Agent Studio verification suite on supported SDK releases and eliminate floating container base tags.
+- **Changes:**
+  - Migrated [`mcp_server/main.py`](mcp_server/main.py) from `mcp.server.fastmcp.FastMCP` (`mcp 1.x`) to `mcp.server.mcpserver.MCPServer` (`mcp 2.4.1`), passing `host`, `stateless_http`, `json_response`, and `streamable_http_path` to `streamable_http_app(...)`.
+  - Upgraded `pyproject.toml`, `uv.lock`, and `mcp_server/requirements.txt` to `cxas-scrapi 1.11.0`, `mcp 2.4.1`, `starlette 1.11.2`, `uvicorn 0.58.0`, `httpx 0.29.0`, `cryptography 51.0.1`, and `pytest 9.2.0`.
+  - Pinned `python:3.12-slim` in [`mcp_server/Dockerfile`](mcp_server/Dockerfile) to its current SHA-256 digest.
+- **Test:** Verified all three CXAS application bundles pass `cxas lint` with 0 errors on `cxas-scrapi 1.11.0`, all 21 offline unit tests (including `tools/list` schema discovery) pass in `pytest`, and 0 known OSV vulnerabilities exist across all 126 locked packages.
+
 ## [0.3.0] - 2026-10-29
 
 ### Added — Concrete MCP `toolOverrides` Schema Snapshot Example in `cxas_app/`

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Removes the test VPC-SC service perimeter, deletes the test CXAS applications
 # and resets SecuritySettings allowedOrigins via cxas-scrapi, deletes the Cloud Run
-# FastMCP service and test custom Service Account, and optionally deletes the GCP project.
+# MCP service and test custom Service Account, and optionally deletes the GCP project.
 #
 # Usage:
 #   ./scripts/teardown.sh \

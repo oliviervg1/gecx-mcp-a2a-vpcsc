@@ -1,6 +1,6 @@
 {
   "displayName": "customer_idv_primary",
-  "description": "Primary regional FastMCP identity verification toolset (/mcp1/ endpoint).",
+  "description": "Primary regional MCP identity verification toolset (/mcp1/ endpoint).",
   "mcpToolset": {
     "serverAddress": "https://YOUR_PRIMARY_MCP_URL/mcp1/",
     "apiAuthentication": {

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Enables required GCP APIs, provisions the CXAS Service Agent and custom A2A
 # Service Account (including serviceAccountTokenCreator binding), deploys the
-# dual-route FastMCP test server to Cloud Run, and configures path-qualified
+# dual-route MCP test server to Cloud Run, and configures path-qualified
 # OIDC custom audiences.
 #
 # Usage:
@@ -142,7 +142,7 @@ echo ""
 echo "Deployment complete!"
 echo "Cloud Run URL: ${SERVICE_URL}"
 echo "  Unhealthy primary route (returns HTTP 400): ${SERVICE_URL}/mcp1/"
-echo "  Healthy secondary route (FastMCP):          ${SERVICE_URL}/mcp2/"
+echo "  Healthy secondary route (MCPServer):        ${SERVICE_URL}/mcp2/"
 echo "  Custom A2A Caller SA:                       ${CUSTOM_SA_EMAIL}"
 echo ""
 echo "Export these variables for Phase A and Phase B:"
