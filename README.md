@@ -27,23 +27,23 @@ Customer Utterance ("Verify my identity for customer ID CUST-101")
 └─────────────────────────────────────┘         └─────────────────────────────────────┘
 ```
 
-> **Note:** For convenience and single-command deployment, both `/mcp1` (simulating an unhealthy `europe-west2` primary proxy returning HTTP 400) and `/mcp2` (simulating a healthy `europe-west1` secondary FastMCP server) are hosted on a single dual-route Cloud Run service (`mcp_server/main.py`).
+> **Note:** For convenience and single-command deployment, both `/mcp1` (simulating an unhealthy `europe-west2` primary proxy returning HTTP 400) and `/mcp2` (simulating a healthy `europe-west1` secondary MCP SDK v2 `MCPServer` endpoint) are hosted on a single dual-route Cloud Run service (`mcp_server/main.py`).
 
 ---
 
 ## Quickstart (2 Minutes — Offline Unit Tests & `cxas lint`, No GCP Project Required)
 
-You can run the full offline unit test suite locally to verify the three `cxas-scrapi` application bundles under [`cxas_app/`](cxas_app/), the Python Function Tool controllers and callbacks, and the dual-route FastMCP test server without deploying any cloud resources:
+You can run the full offline unit test suite locally to verify the three `cxas-scrapi` application bundles under [`cxas_app/`](cxas_app/), the Python Function Tool controllers and callbacks, and the dual-route MCP test server without deploying any cloud resources:
 
 ```bash
 uv sync --extra dev
 uv run pytest -v
 ```
 
-The offline test suite (`20 passed`) verifies:
+The offline test suite (`21 passed`) verifies:
 - **`cxas-scrapi` Application Structure & Schema Invariants (`tests/test_cxas_apps.py`):** Validates `app.json`, `global_instruction.txt`, `environment.json`, single-parent `childAgents` trees, agent `instruction.txt` XML structure (`<role>`, `<persona>`, `<constraints>`, `<taskflow>`, `<examples>`), callback `pythonCode` path completeness, `mcpToolset.toolOverrides` schema definitions, silent `before_model_callback` sub-agent transfers (`Part.from_agent_transfer`), `lookup_mortgage_rates`, deterministic `toolFakeConfig` blocks, and `cxas-scrapi` bundle staging (`CxasTestClient.push_app_bundle`).
 - **Primary & Secondary MCP Failover (`tests/test_verify_customer_identity.py`):** Verifies primary `/mcp1` success (`idv_status = "VERIFIED"`, `idv_region = "europe-west2-primary"`), automatic failover to `/mcp2` on Stage 1 HTTP 400 transport errors (`resp.ok == False`), Stage 2 call-time MCP error envelopes (`body.get("status") == "error"`), and malformed non-JSON primary responses, missing customer ID prompting, and graceful specialist fallback when both regions fail (`idv_status = "UNAVAILABLE"`).
-- **Dual-Route FastMCP ASGI Server (`tests/test_mcp_server.py`):** Verifies `/health` and `/healthz` (`200`), `/mcp1` (`400 Bad Request`), and `/mcp2` (`initialize` and `tools/call` for `verify_customer`).
+- **Dual-Route MCP ASGI Server (`tests/test_mcp_server.py`):** Verifies `/health` and `/healthz` (`200`), `/mcp1` (`400 Bad Request`), and `/mcp2` (`initialize`, `tools/list`, and `tools/call` for `verify_customer`).
 
 If you have [`cxas-scrapi`](https://github.com/GoogleCloudPlatform/cxas-scrapi) installed, you can also run `cxas lint` across all three application bundles:
 
@@ -60,7 +60,7 @@ done
 | Component | Path | Purpose |
 | :--- | :--- | :--- |
 | **`cxas-scrapi` Application Bundles** | [`cxas_app/`](cxas_app/) | Complete, `cxas lint`-clean CX Agent Studio application bundles (`Albion_Bank_MCP_Failover`, `Albion_Bank_Personal_Banking_A2A_Caller`, and `Albion_Bank_Mortgage_Specialist_A2A_Target`) ready for `cxas push` / `cxas pull`. See [`cxas_app/README.md`](cxas_app/README.md). |
-| **Dual-Route FastMCP Server** | [`mcp_server/main.py`](mcp_server/main.py) | Containerized Python server exposing `/mcp1` (simulates a broken regional proxy returning HTTP 400) and `/mcp2` (healthy FastMCP Streamable HTTP endpoint serving `verify_customer`). |
+| **Dual-Route MCP Server** | [`mcp_server/main.py`](mcp_server/main.py) | Containerized Python server exposing `/mcp1` (simulates a broken regional proxy returning HTTP 400) and `/mcp2` (healthy MCP SDK v2 `MCPServer` Streamable HTTP endpoint serving `verify_customer`). |
 | **Python Failover Controller** | [`cxas_app/Albion_Bank_MCP_Failover/tools/verify_customer_identity/python_function/python_code.py`](cxas_app/Albion_Bank_MCP_Failover/tools/verify_customer_identity/python_function/python_code.py) | Production CXAS Python Function Tool that intercepts both HTTP transport failures and call-time MCP errors, failing over from `customer_idv_primary` to `customer_idv_secondary`. |
 | **VPC-SC Policy Templates** | [`vpcsc_policies/`](vpcsc_policies/) | Ready-to-apply `gcloud access-context-manager perimeters update` YAML specifications for `egressPolicies` (`resources: ["*"]`) and `ingressPolicies` on `ces.googleapis.com`. |
 | **End-to-End Cloud Scripts** | [`scripts/`](scripts/) | Automated Python and Bash scripts powered by `cxas-scrapi` (`Apps`, `Agents`, `Tools`, `Sessions`) that enable APIs, deploy the MCP server to Cloud Run, push the `cxas_app/` bundles, and execute all 10 verification test cases (`1A`, `1B-i`, `1B-ii`, `1B-iii`, `2-0`, `2-pre`, `2A`, `2B-i`, `2B-ii`, and `2C`). |
@@ -79,9 +79,9 @@ done
 3. A dedicated Google Cloud test project (for example, `albion-gcp-project`) with billing enabled where you have permissions to enable APIs, deploy Cloud Run services, manage IAM bindings, and create CX Agent Studio applications.
 4. If running Phase B (VPC Service Controls A2A verification), an Organization Access Policy ID (`POLICY_ID`) and the Access Context Manager Admin role (`roles/accesscontextmanager.policyAdmin`) at the organization level.
 
-### Step 1: Deploy the Dual-Route FastMCP Server & Provision Identities
+### Step 1: Deploy the Dual-Route MCP Server & Provision Identities
 
-Run `deploy_mcp_server.sh` to enable the required APIs (`ces.googleapis.com`, `contactcenterinsights.googleapis.com`, `run.googleapis.com`, `cloudbuild.googleapis.com`, `artifactregistry.googleapis.com`, `accesscontextmanager.googleapis.com`), create the CXAS Service Agent and custom A2A caller Service Account (`a2a-custom-caller`), grant `roles/iam.serviceAccountTokenCreator` to the CXAS Service Agent, and deploy the dual-route FastMCP server to Cloud Run:
+Run `deploy_mcp_server.sh` to enable the required APIs (`ces.googleapis.com`, `contactcenterinsights.googleapis.com`, `run.googleapis.com`, `cloudbuild.googleapis.com`, `artifactregistry.googleapis.com`, `accesscontextmanager.googleapis.com`), create the CXAS Service Agent and custom A2A caller Service Account (`a2a-custom-caller`), grant `roles/iam.serviceAccountTokenCreator` to the CXAS Service Agent, and deploy the dual-route MCP server to Cloud Run:
 
 ```bash
 export PROJECT_ID="albion-gcp-project"
@@ -160,7 +160,7 @@ gecx-mcp-a2a-vpcsc/
 │   └── Albion_Bank_Mortgage_Specialist_A2A_Target/        # Scenario 2 A2A target app (lookup_mortgage_rates)
 ├── mcp_server/
 │   ├── Dockerfile                                         # Non-root Cloud Run container definition
-│   ├── requirements.txt                                   # Pinned FastMCP & Starlette dependencies
+│   ├── requirements.txt                                   # Pinned MCP SDK & Starlette dependencies
 │   └── main.py                                            # Dual-route (/mcp1 400, /mcp2 200) server
 ├── vpcsc_policies/
 │   ├── egress_a2a_cxas.yaml                               # VPC-SC Egress Rule (resources: ["*"])

@@ -483,7 +483,7 @@ def main() -> None:
         default="",
         help="Custom service account email (defaults to a2a-custom-caller@<project-id>.iam.gserviceaccount.com)",
     )
-    parser.add_argument("--mcp-url", required=True, help="Deployed Cloud Run FastMCP base URL")
+    parser.add_argument("--mcp-url", required=True, help="Deployed Cloud Run MCP server base URL")
     parser.add_argument("--location", default="eu", help="CXAS region (default: eu)")
     parser.add_argument("--account", default="", help="Optional gcloud account email")
     parser.add_argument(

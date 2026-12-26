@@ -1,4 +1,4 @@
-"""Offline unit tests for the dual-route FastMCP test server."""
+"""Offline unit tests for the dual-route MCP SDK v2 (MCPServer) test server."""
 
 import json
 from pathlib import Path
@@ -49,6 +49,29 @@ def test_mcp2_healthy_route_accepts_trailing_slash_without_redirect() -> None:
         assert resp.status_code == 200
         body = resp.json()
         assert body["result"]["serverInfo"]["name"] == "customer_idv_mcp"
+
+
+def test_mcp2_tools_list_exposes_verify_customer_schema() -> None:
+    with TestClient(mcp_main.create_app()) as client:
+        resp = client.post(
+            "/mcp2/",
+            headers={
+                "Accept": "application/json, text/event-stream",
+                "Content-Type": "application/json",
+            },
+            json={
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": "tools/list",
+                "params": {},
+            },
+        )
+        assert resp.status_code == 200
+        tools = resp.json()["result"]["tools"]
+        assert [t["name"] for t in tools] == ["verify_customer"]
+        schema = tools[0]["inputSchema"]
+        assert schema["properties"]["customer_id"]["type"] == "string"
+        assert "customer_id" in schema["required"]
 
 
 def test_mcp2_tools_call_verify_customer_returns_verified_record() -> None:

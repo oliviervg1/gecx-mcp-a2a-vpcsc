@@ -1,4 +1,4 @@
-"""Dual-route FastMCP test server for CX Agent Studio (GECX) regional failover testing.
+"""Dual-route MCP SDK v2 (`MCPServer`) test server for CX Agent Studio (GECX) regional failover testing.
 
 Exposes two MCP routes on a single Cloud Run service:
 - /mcp1 (and /mcp1/): Simulates an unhealthy primary regional endpoint or API proxy
@@ -9,7 +9,7 @@ Exposes two MCP routes on a single Cloud Run service:
 
 from typing import Any
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 from starlette.requests import Request
 from starlette.responses import JSONResponse, PlainTextResponse
 
@@ -58,19 +58,18 @@ class TrailingSlashNormalizerMiddleware:
 
 
 def create_app() -> TrailingSlashNormalizerMiddleware:
-    """Creates a fresh dual-route FastMCP ASGI application instance."""
-    # Bind host="0.0.0.0" so FastMCP does not enable localhost-only DNS rebinding
+    """Creates a fresh dual-route MCPServer ASGI application instance."""
+    # Bind host="0.0.0.0" so MCPServer does not enable localhost-only DNS rebinding
     # checks when deployed behind a Cloud Run or internal load balancer hostname.
-    mcp = FastMCP(
-        "customer_idv_mcp",
+    mcp = MCPServer("customer_idv_mcp")
+    mcp.tool()(verify_customer)
+
+    base_app = mcp.streamable_http_app(
         host="0.0.0.0",
         stateless_http=True,
         json_response=True,
         streamable_http_path="/mcp2",
     )
-    mcp.tool()(verify_customer)
-
-    base_app = mcp.streamable_http_app()
     base_app.add_route("/mcp1", unhealthy_primary_mcp, methods=["GET", "POST", "DELETE"])
     base_app.add_route("/mcp1/", unhealthy_primary_mcp, methods=["GET", "POST", "DELETE"])
     base_app.add_route("/health", healthz, methods=["GET"])

@@ -99,7 +99,7 @@ def _is_mcp_call_successful(resp: Any) -> bool:
 
 
 def _extract_verification_record(resp: Any) -> dict[str, Any]:
-    """Unwraps the FastMCP text_output dictionary envelope returned by CXAS."""
+    """Unwraps the MCP text_output dictionary envelope returned by CXAS."""
     body = resp.json()
     text_output = body.get("text_output")
     if not text_output:

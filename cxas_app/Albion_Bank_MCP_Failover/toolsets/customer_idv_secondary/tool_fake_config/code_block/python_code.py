@@ -4,7 +4,7 @@ from typing import Any
 
 
 def fake_tool_call(tool: Any, input: dict[str, Any], callback_context: Any) -> dict[str, Any]:
-    """Returns a verified FastMCP text_output record from the secondary regional endpoint."""
+    """Returns a verified MCP text_output record from the secondary regional endpoint."""
     customer_id = str(input.get("customer_id", "")).strip()
     if customer_id == "CUST-999":
         return {
